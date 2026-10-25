@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="License_Plate/License_Plate.vcxproj" Id="9dbb7125-fb29-43a8-b05a-2b729032155e" />
+</Solution>

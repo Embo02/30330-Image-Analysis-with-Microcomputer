@@ -1,0 +1,13 @@
+# Visual Studio temporary cache and tracking folders
+.vs/
+*.ipch
+
+# Build outputs
+/[Dd]ebug/
+/[Rr]elease/
+x64/
+x86/
+*.exe
+*.pdb
+*.ilk
+*.obj
