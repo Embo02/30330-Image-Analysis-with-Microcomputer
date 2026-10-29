@@ -15,6 +15,7 @@ Mat CreateBinaryImage(Mat image, int threshold);
 Mat findContoursAndDraw(Mat binaryImage, int minArea, int maxArea);
 vector<vector<Point>> findContoursAndSaveCorners(Mat binaryImage);
 vector<Point> mostrectangle(vector<vector<Point>> contours);
+vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours);
 Mat cropImage(Mat image, vector<Point> corners);
 Mat lowpass5x5filter(Mat image);
 vector<vector<Point>> filterContoursByArea(vector<vector<Point>> contours, double minArea, double maxArea);

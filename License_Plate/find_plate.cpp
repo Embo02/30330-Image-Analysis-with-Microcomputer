@@ -26,8 +26,8 @@ Mat applyKernal(Mat image, float kernel[3][3]) {
 //uses sobel edge detection algorithm to detect edges in the image
 Mat sobeledgedetect(Mat image) {
 	//Mat filtered_image = image;
-	Mat filtered_image = gaussianfilter3x3(image);
-	//Mat filtered_image = gaussianfilter5x5(image);
+	//Mat filtered_image = gaussianfilter3x3(image);
+	Mat filtered_image = gaussianfilter5x5(image);
 	//Mat filtered_image = lowpass5x5filter( image);
 	float kernelX[3][3] = { { -1, 0, 1 }, { -2, 0, 2 }, { -1, 0, 1 } };
 	float kernelY[3][3] = { { -1, -2, -1 }, { 0, 0, 0 }, { 1, 2, 1 } };
@@ -198,6 +198,62 @@ vector<Point> mostrectangle(vector<vector<Point>> contours) {
 	return mostrect;
 }
 
+// Fit a minimum-area rectangle to each contour's convex hull and return the
+// rectangle for the contour whose hull fills its fitted rectangle best.
+vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
+	vector<Point> bestRectangle;
+	double bestScore = 0.0;
+	double bestArea = 0.0;
+	constexpr double minimumRectangleArea = 800.0;
+	constexpr double targetAspectRatio = 4.2;
+	constexpr double aspectRatioDecay = 5.0;
+
+	for (const vector<Point>& contour : contours) {
+		if (contour.size() < 3) {
+			continue;
+		}
+
+		vector<Point> hull;
+		convexHull(contour, hull);
+		if (hull.size() < 3) {
+			continue;
+		}
+
+		// boundingRect is axis-aligned, so the object is never rotated.
+		Rect fittedRectangle = boundingRect(hull);
+		double rectangleArea = static_cast<double>(fittedRectangle.area());
+		if (rectangleArea < minimumRectangleArea || fittedRectangle.height == 0) {
+			continue;
+		}
+
+		double rectangularity = contourArea(hull) / rectangleArea;
+		double aspectRatio = static_cast<double>(fittedRectangle.width) /
+			fittedRectangle.height;
+		double distanceToTarget = abs(aspectRatio - targetAspectRatio);
+		double aspectRatioScore = exp(-aspectRatioDecay * distanceToTarget);
+		double score = rectangularity * aspectRatioScore;
+
+		if (score > bestScore ||
+			(score == bestScore && rectangleArea > bestArea)) {
+			bestRectangle = {
+				Point(fittedRectangle.x, fittedRectangle.y),
+				Point(fittedRectangle.x + fittedRectangle.width, fittedRectangle.y),
+				Point(fittedRectangle.x + fittedRectangle.width,
+					fittedRectangle.y + fittedRectangle.height),
+				Point(fittedRectangle.x, fittedRectangle.y + fittedRectangle.height)
+			};
+			bestScore = score;
+			bestArea = rectangleArea;
+		}
+	}
+
+	return bestRectangle;
+}
+
+
+
+
+
 Mat cropImage(Mat image, vector<Point> corners) {
 	//Take the image and black out everything outside the corners and return the cropped image
 	Mat cropped = Mat::zeros(image.size(), image.type());
@@ -220,7 +276,8 @@ Mat findplate(Mat image, int threshold, double minArea, double maxArea) {
 	Mat binaryImage = CreateBinaryImage(sobelImage, threshold);
 	vector<vector<Point>> contours = findContoursAndSaveCorners(binaryImage);
 	contours = filterContoursByArea(contours, minArea, maxArea);
-	vector<Point> plateCorners = mostrectangle(contours);
+	//vector<Point> plateCorners = mostrectangle(contours);
+	vector<Point> plateCorners = convexHullRectangleFit(contours);
 	Mat plateImage = cropImage(grayImage, plateCorners);
 	return plateImage;
 }
