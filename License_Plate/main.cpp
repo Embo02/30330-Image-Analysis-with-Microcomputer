@@ -1,7 +1,7 @@
 #include "test.h"
 #include "find_plate.h"
-string imagepath2 = "C:/Users/embo7/Skrivebord/DTU/Image analysis/30330-Image-Analysis-with-Microcomputer/Pictures/bil.png";
-string imagepath3 = "C:/Users/embo7/Skrivebord/DTU/Image analysis/30330-Image-Analysis-with-Microcomputer/Pictures/bil.png";
+string imagepath2 = "C:/Users/embo7/Skrivebord/DTU/Image analysis/30330-Image-Analysis-with-Microcomputer/Pictures/bil4.jpg";
+string imagepath3 = "C:/Users/embo7/Skrivebord/DTU/Image analysis/30330-Image-Analysis-with-Microcomputer/Pictures/bil4.jpg";
 Mat img2 = imread(imagepath2, IMREAD_GRAYSCALE);
 Mat img21 = imread(imagepath2, IMREAD_COLOR);
 
@@ -17,12 +17,12 @@ int main()
 	//binarysobel = lowpass5x5filter(binarysobel);
 
 	imshow("Binary Image", binarysobel);
-	Mat coloredContours = findContoursAndDraw(binarysobel, 128, 10000);
+	Mat coloredContours = findContoursAndDraw(binarysobel, 300, 10000);
 	imshow("Colored Contours", coloredContours);
 	vector<	vector<Point>> contourscorners = findContoursAndSaveCorners(binarysobel);	
 	vector<	vector<Point>> filteredContours = filterContoursByArea(contourscorners, 300, 10000);
 	vector<Point> mostrect = mostrectangle(filteredContours);
-	Mat croppedImage = findplate(img21, 128, 300, 10000);
+	Mat croppedImage = findplate(img21, 200, 300, 10000);
 	imshow("Cropped Image", croppedImage);
 
 	waitKey(0);

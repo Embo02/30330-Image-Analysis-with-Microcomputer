@@ -25,9 +25,9 @@ Mat applyKernal(Mat image, float kernel[3][3]) {
 
 //uses sobel edge detection algorithm to detect edges in the image
 Mat sobeledgedetect(Mat image) {
-	//Mat filtered_image = image;
+	Mat filtered_image = image.clone();
 	//Mat filtered_image = gaussianfilter3x3(image);
-	Mat filtered_image = gaussianfilter5x5(image);
+	//Mat filtered_image = gaussianfilter5x5(image);
 	//Mat filtered_image = lowpass5x5filter( image);
 	float kernelX[3][3] = { { -1, 0, 1 }, { -2, 0, 2 }, { -1, 0, 1 } };
 	float kernelY[3][3] = { { -1, -2, -1 }, { 0, 0, 0 }, { 1, 2, 1 } };
@@ -204,7 +204,7 @@ vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
 	vector<Point> bestRectangle;
 	double bestScore = 0.0;
 	double bestArea = 0.0;
-	constexpr double minimumRectangleArea = 800.0;
+	constexpr double minimumRectangleArea = 10;
 	constexpr double targetAspectRatio = 4.2;
 	constexpr double aspectRatioDecay = 5.0;
 
@@ -222,9 +222,7 @@ vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
 		// boundingRect is axis-aligned, so the object is never rotated.
 		Rect fittedRectangle = boundingRect(hull);
 		double rectangleArea = static_cast<double>(fittedRectangle.area());
-		if (rectangleArea < minimumRectangleArea || fittedRectangle.height == 0) {
-			continue;
-		}
+
 
 		double rectangularity = contourArea(hull) / rectangleArea;
 		double aspectRatio = static_cast<double>(fittedRectangle.width) /
@@ -255,18 +253,18 @@ vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
 
 
 Mat cropImage(Mat image, vector<Point> corners) {
-	//Take the image and black out everything outside the corners and return the cropped image
-	Mat cropped = Mat::zeros(image.size(), image.type());
-	for (int i = 0; i < image.rows; i++) {
-		for (int j = 0; j < image.cols; j++) {
-			Point currentPoint(j, i);
-			if (pointPolygonTest(corners, currentPoint, false) >= 0) {
-				cropped.at<uchar>(i, j) = image.at<uchar>(i, j);
-			}
-		}
+	if (image.empty() || corners.empty()) {
+		return Mat();
 	}
 
-	return cropped;
+	Rect cropBounds = boundingRect(corners);
+	Rect imageBounds(0, 0, image.cols, image.rows);
+	cropBounds &= imageBounds;
+	if (cropBounds.empty()) {
+		return Mat();
+	}
+
+	return image(cropBounds).clone();
 }
 
 Mat findplate(Mat image, int threshold, double minArea, double maxArea) {
@@ -279,6 +277,9 @@ Mat findplate(Mat image, int threshold, double minArea, double maxArea) {
 	//vector<Point> plateCorners = mostrectangle(contours);
 	vector<Point> plateCorners = convexHullRectangleFit(contours);
 	Mat plateImage = cropImage(grayImage, plateCorners);
+	cout << "Image width =: " << plateImage.rows << "\n";
+	cout << "Image width =: " << plateImage.cols << "\n";
+	//Print the x size and y size of the plate corners
 	return plateImage;
 }
 
