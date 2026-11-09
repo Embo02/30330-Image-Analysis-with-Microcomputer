@@ -1,7 +1,7 @@
 
 #include "read_plate.h"
 #include <opencv2/imgproc.hpp>
-#include <opencv2/geometry.hpp> // OpenCV 5.0
+//#include <opencv2/geometry.hpp> // OpenCV 5.0
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -157,8 +157,12 @@ string readPlate(const Mat& plateImage) {
         cerr << "No cropped plate was supplied.\n";
         return "";
     }
-
+    float starttime = getTickCount();
     static const vector<CharacterTemplate> refs = createTemplates();
+    float stoptime = getTickCount();
+    float time = (stoptime - starttime) / getTickFrequency();
+    //print time to console
+    cout << "time taken for createTemplates :" << time << "\n";
     Mat gray;
 
     if (plateImage.channels() == 3) cvtColor(plateImage, gray, COLOR_BGR2GRAY);

@@ -3,14 +3,17 @@
 #include "find_plate.h"
 #include "read_plate.h"
 
-string imagepath2 = "C:/Users/Phillip/Desktop/Image analysis projekt/30330-Image-Analysis-with-Microcomputer/Pictures/sexcar.png";
-string imagepath3 = "C:/Users/Phillip/Desktop/Image analysis projekt/30330-Image-Analysis-with-Microcomputer/Pictures/bil4.png";
+string imagepath2 = "C:/Users/embo7/Skrivebord/DTU/Image analysis/30330-Image-Analysis-with-Microcomputer/Pictures/bil4.jpg";
+string imagepath3 = "C:/Users/embo7/Skrivebord/DTU/Image analysis/30330-Image-Analysis-with-Microcomputer/Pictures/sexcar.png";
 
 Mat img2 = imread(imagepath2, IMREAD_GRAYSCALE);
 Mat img21 = imread(imagepath2, IMREAD_COLOR);
+Mat img3 = imread(imagepath3, IMREAD_COLOR);
+
 
 int main()
 {
+    /*
     imshow("Bil", img2);
 
     Mat sobelimage = sobeledgedetect(img2);
@@ -29,9 +32,33 @@ int main()
     vector<vector<Point>> contourscorners = findContoursAndSaveCorners(binarysobel);
     vector<vector<Point>> filteredContours = filterContoursByArea(contourscorners, 300, 10000);
     vector<Point> mostrect = mostrectangle(filteredContours);
+    */
+
+
+    float starttime = getTickCount();
 
     Mat croppedImage = findplate(img21, 200, 300, 10000);
     showPlateResult(croppedImage);
+
+    float stoptime = getTickCount();
+    float time = (stoptime - starttime) / getTickFrequency();
+    //print time to console
+    cout << "time taken for picture 1 :" << time << "\n";
+
+
+    starttime = getTickCount();
+
+    Mat croppedImage2 = findplate(img3, 200, 300, 10000);
+    showPlateResult(croppedImage2);
+
+    stoptime = getTickCount();
+    time = (stoptime - starttime) / getTickFrequency();
+    //print time to console
+    cout << "time taken for picture 2 :" << time << "\n";
+
+
+
+
 
     waitKey(0);
     return 0;
