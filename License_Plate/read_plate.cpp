@@ -1,14 +1,9 @@
 
 #include "read_plate.h"
 #include <opencv2/imgproc.hpp>
-//#include <opencv2/geometry.hpp> // OpenCV 5.0
-#include <algorithm>
-#include <array>
+//#include <opencv2/geometry.hpp>
 #include <cmath>
-#include <iostream>
-#include <limits>
-#include <utility>
-#include <vector>
+
 
 using namespace cv;
 using namespace std;
@@ -219,13 +214,14 @@ string readPlate(const Mat& plateImage) {
 
     return bestText;
 }
-void showPlateResult(const Mat& croppedImage) {
+void showPlateResult(const Mat& croppedImage, int index) {
     if (croppedImage.empty()) {
         cout << "No license plate detected." << endl;
         return;
     }
-
-    imshow("Cropped Image", croppedImage);
-    string plateText = readPlate(croppedImage);
+    String DisplayText = "Cropped Image :";
+    DisplayText += to_string(index);
+    imshow(DisplayText, croppedImage);
+    String plateText = readPlate(croppedImage);
     cout << "Detected plate: " << plateText << endl;
 }

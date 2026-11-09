@@ -38,7 +38,7 @@ int main()
     float starttime = getTickCount();
 
     Mat croppedImage = findplate(img21, 200, 300, 10000);
-    showPlateResult(croppedImage);
+    showPlateResult(croppedImage,1);
 
     float stoptime = getTickCount();
     float time = (stoptime - starttime) / getTickFrequency();
@@ -49,7 +49,7 @@ int main()
     starttime = getTickCount();
 
     Mat croppedImage2 = findplate(img3, 200, 300, 10000);
-    showPlateResult(croppedImage2);
+    showPlateResult(croppedImage2,2);
 
     stoptime = getTickCount();
     time = (stoptime - starttime) / getTickFrequency();
