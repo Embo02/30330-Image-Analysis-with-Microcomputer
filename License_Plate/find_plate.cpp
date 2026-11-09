@@ -1,6 +1,10 @@
 #include "find_plate.h"
+#include <opencv2/imgproc.hpp>
+#include <opencv2/geometry.hpp>
 #include <cmath>
 
+using namespace cv;
+using namespace std;
 //apply a 3x3 kernel to the image and return the filtered image
 Mat applyKernal(Mat image, float kernel[3][3]) {
 	Mat padded;
