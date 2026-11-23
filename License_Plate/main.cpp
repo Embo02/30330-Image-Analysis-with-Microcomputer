@@ -2,17 +2,16 @@
 #include "test.h"
 #include "find_plate.h"
 #include "read_plate.h"
+#include "live_camera.h"
 
-string imagepath2 = "C:/Users/embo7/Desktop/DTU/30330 Image Analysis with Microcomputer/Project/30330-Image-Analysis-with-Microcomputer/Pictures/binguscar.png";
-string imagepath3 = "C:/Users/embo7/Desktop/DTU/30330 Image Analysis with Microcomputer/Project/30330-Image-Analysis-with-Microcomputer/Pictures/sexcar.png";
-
-Mat img2 = imread(imagepath2, IMREAD_GRAYSCALE);
-Mat img21 = imread(imagepath2, IMREAD_COLOR);
-Mat img3 = imread(imagepath3, IMREAD_COLOR);
-
-
-int main()
+int runImageTest()
 {
+    string imagepath2 = "C:/Users/phill/OneDrive/Skrivebord/Image analysis projekt/30330-Image-Analysis-with-Microcomputer/Pictures/bil.png";
+    string imagepath3 = "C:/Users/phill/OneDrive/Skrivebord/Image analysis projekt/30330-Image-Analysis-with-Microcomputer/Pictures/bil2.png";
+
+    Mat img2 = imread(imagepath2, IMREAD_GRAYSCALE);
+    Mat img21 = imread(imagepath2, IMREAD_COLOR);
+    Mat img3 = imread(imagepath3, IMREAD_COLOR);
     /*
     imshow("Bil", img2);
 
@@ -62,4 +61,12 @@ int main()
 
     waitKey(0);
     return 0;
+}
+
+// Switch to runImageTest() to run the original still-image tests.
+int main() {
+    //return runLiveCamera(0);       // Webcam
+    //return runScreenCapture();     // Screen capture
+    //return runVideoFile(R"(C:/Users/phill/OneDrive/Skrivebord/Image analysis projekt/30330-Image-Analysis-with-Microcomputer/Pictures/carvideo.mkv)");
+      return runImageTest();        // still picture
 }
