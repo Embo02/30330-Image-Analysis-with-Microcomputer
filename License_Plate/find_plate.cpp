@@ -40,7 +40,11 @@ Mat sobeledgedetect(Mat image) {
 	Mat filtered_image_y = applyKernal(filtered_image, kernelY);
 
 	Mat gradient_magnitude;
-	magnitude(filtered_image_x, filtered_image_y, gradient_magnitude);
+	//Use the absolute value of the gradient magnitude to get the edges
+	
+	gradient_magnitude = abs(filtered_image_x) + abs(filtered_image_y);
+
+	//magnitude(filtered_image_x, filtered_image_y, gradient_magnitude);
 
 	convertScaleAbs(gradient_magnitude, filtered_image);
 	//Cut the border of the image by 6 pixels on each side
@@ -210,7 +214,7 @@ vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
 	double bestArea = 0.0;
 	constexpr double minimumRectangleArea = 10;
 	constexpr double targetAspectRatio = 4.2;
-	constexpr double aspectRatioDecay = 5.0;
+	constexpr double aspectRatioDecay = 2.0;
 
 	for (const vector<Point>& contour : contours) {
 		if (contour.size() < 3) {
@@ -233,7 +237,10 @@ vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
 			fittedRectangle.height;
 		double distanceToTarget = abs(aspectRatio - targetAspectRatio);
 		double aspectRatioScore = exp(-aspectRatioDecay * distanceToTarget);
+		//double aspectRatioScore = (aspectRatioDecay/distanceToTarget);
 		double score = rectangularity * aspectRatioScore;
+		//prints score
+		cout << "Score: " << score << "\n";
 
 		if (score > bestScore ||
 			(score == bestScore && rectangleArea > bestArea)) {
@@ -248,7 +255,8 @@ vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
 			bestArea = rectangleArea;
 		}
 	}
-
+	//prints the best score to the console
+	cout << "Best score: " << bestScore << ", Best area: " << bestArea << "\n";
 	return bestRectangle;
 }
 
@@ -274,10 +282,21 @@ Mat cropImage(Mat image, vector<Point> corners) {
 Mat findplate(Mat image, int threshold, double minArea, double maxArea) {
 	Mat grayImage;
 	cvtColor(image, grayImage, COLOR_BGR2GRAY);
+	
+	float starttime = getTickCount();
+	
 	Mat sobelImage = sobeledgedetect(grayImage);
+	
+
+	float stoptime = getTickCount();
+	float time = (stoptime - starttime) / getTickFrequency();
+	//print time to console
+	cout << "time taken for contour detection :" << time << "\n";
+	
 	Mat binaryImage = CreateBinaryImage(sobelImage, threshold);
 	vector<vector<Point>> contours = findContoursAndSaveCorners(binaryImage);
 	contours = filterContoursByArea(contours, minArea, maxArea);
+	
 	//vector<Point> plateCorners = mostrectangle(contours);
 	vector<Point> plateCorners = convexHullRectangleFit(contours);
 	Mat plateImage = cropImage(grayImage, plateCorners);

@@ -3,8 +3,8 @@
 #include "find_plate.h"
 #include "read_plate.h"
 
-string imagepath2 = "C:/Users/embo7/Skrivebord/DTU/Image analysis/30330-Image-Analysis-with-Microcomputer/Pictures/bil4.jpg";
-string imagepath3 = "C:/Users/embo7/Skrivebord/DTU/Image analysis/30330-Image-Analysis-with-Microcomputer/Pictures/sexcar.png";
+string imagepath2 = "C:/Users/embo7/Desktop/DTU/30330 Image Analysis with Microcomputer/Project/30330-Image-Analysis-with-Microcomputer/Pictures/binguscar.png";
+string imagepath3 = "C:/Users/embo7/Desktop/DTU/30330 Image Analysis with Microcomputer/Project/30330-Image-Analysis-with-Microcomputer/Pictures/sexcar.png";
 
 Mat img2 = imread(imagepath2, IMREAD_GRAYSCALE);
 Mat img21 = imread(imagepath2, IMREAD_COLOR);
@@ -48,7 +48,7 @@ int main()
 
     starttime = getTickCount();
 
-    Mat croppedImage2 = findplate(img3, 200, 300, 10000);
+    Mat croppedImage2 = findplate(img21, 200, 300, 10000);
     showPlateResult(croppedImage2,2);
 
     stoptime = getTickCount();
