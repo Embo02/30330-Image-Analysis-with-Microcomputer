@@ -7,8 +7,9 @@
 
 using namespace cv;
 using namespace std;
+constexpr int HU_MOMENTS_USED = 4;
 
-struct CharacterTemplate { char symbol; Mat shape, boundary; Point2d center; array<double, 4> hu; };
+struct CharacterTemplate { char symbol; Mat shape, boundary; Point2d center; array<double, 7> hu; };
 struct CharacterRegion { Rect box; };
 
 // Normalize all characters to the same size
@@ -42,21 +43,23 @@ static Point2d getCenter(const Mat& image) {
     return Point2d(m.m10 / m.m00, m.m01 / m.m00);
 }
 
-// Calculate the first four Hu moments
-static array<double, 4> getHu(const Mat& image) {
+// Calculate the first 7 Hu moments
+
+static array<double, 7> getHu(const Mat& image) {
     Mat binary;
     threshold(image, binary, 127, 255, THRESH_BINARY);
 
     double raw[7];
     HuMoments(moments(binary, true), raw);
 
-    array<double, 4> result{};
-    for (int i = 0; i < 4; ++i) {
+    array<double, 7> result{};
+    for (int i = 0; i < 7; ++i) {
         double sign = (raw[i] > 0) - (raw[i] < 0);
         result[i] = -sign * log10(max(abs(raw[i]), 1e-30));
     }
     return result;
 }
+
 
 // Generate reference characters using OpenCV fonts
 static vector<CharacterTemplate> createTemplates() {
@@ -115,7 +118,7 @@ static pair<char, double> recognizeCharacter(const Mat& character, bool isLetter
     const vector<CharacterTemplate>& refs) {
     Mat shape = normalizeCharacter(character), boundary = getBoundary(shape);
     Point2d center = getCenter(shape);
-    array<double, 4> hu = getHu(shape);
+    array<double, 7> hu = getHu(shape);
 
     char best = '?';
     double bestScore = numeric_limits<double>::max();
@@ -127,13 +130,13 @@ static pair<char, double> recognizeCharacter(const Mat& character, bool isLetter
         double edgeDifference = norm(boundary, ref.boundary, NORM_L1) / (255.0 * shape.total());
         double centerDifference = abs(center.x - ref.center.x) + abs(center.y - ref.center.y);
 
-        const double scales[4] = { 1.0, 2.0, 3.0, 4.0 };
+        const double scales[7] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0 };
         double huDifference = 0.0;
 
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < HU_MOMENTS_USED; ++i) {
             huDifference += min(abs(hu[i] - ref.hu[i]) / scales[i], 1.0);
         }
-        huDifference /= 4.0;
+        huDifference /= HU_MOMENTS_USED;
 
         double originalScore = 0.85 * difference + 0.15 * edgeDifference + 0.0002 * centerDifference;
         double score = 0.80 * originalScore + 0.20 * huDifference;

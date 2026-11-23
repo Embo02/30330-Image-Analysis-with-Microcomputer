@@ -147,10 +147,12 @@
     <ClCompile Include="find_plate.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="read_plate.cpp" />
+    <ClCompile Include="live_camera.cpp" />
     <ClCompile Include="test.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="find_plate.h" />
+    <ClInclude Include="live_camera.h" />
     <ClInclude Include="read_plate.h" />
     <ClInclude Include="test.h" />
   </ItemGroup>

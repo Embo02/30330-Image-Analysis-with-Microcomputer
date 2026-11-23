@@ -2,6 +2,7 @@
 #include "test.h"
 #include "find_plate.h"
 #include "read_plate.h"
+#include "live_camera.h"
 
 string imagepath2 = "C:/Kode/30330-Image-Analysis-with-Microcomputer/Pictures/bil2.png";
 string imagepath3 = "C:/Kode/30330-Image-Analysis-with-Microcomputer/Pictures/sexcar.png";
@@ -13,7 +14,7 @@ Mat img3 = imread(imagepath3, IMREAD_COLOR);
 
 int main()
 {
-    
+    /*
     imshow("Bil", img2);
 
     Mat sobelimage = sobeledgedetect(img2);
@@ -57,8 +58,7 @@ int main()
     cout << "time taken for picture 2 :" << time << "\n";
     */
 
-
-
+    runLiveCamera(0);
 
     waitKey(0);
     return 0;
