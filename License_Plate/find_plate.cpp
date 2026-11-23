@@ -50,7 +50,6 @@ Mat sobeledgedetect(Mat image) {
 	//Cut the border of the image by 6 pixels on each side
 	filtered_image = filtered_image(Rect(3, 3, filtered_image.cols - 6, filtered_image.rows - 6));
 
-
 	return filtered_image;
 }
 
@@ -149,7 +148,7 @@ Mat CreateBinaryImage(Mat image, int threshold) {
 }
 
 // use opencv function to find all the contours of the binary image and draw with different colors on the binary image and return the image
-//filter out small contours with area less than 100
+//filter out small contours
 Mat findContoursAndDraw(Mat binaryImage , int minArea , int maxArea) {
 	Mat colorImage;
 	cvtColor(binaryImage, colorImage, COLOR_GRAY2BGR);
@@ -214,7 +213,7 @@ vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
 	double bestArea = 0.0;
 	constexpr double minimumRectangleArea = 10;
 	constexpr double targetAspectRatio = 4.2;
-	constexpr double aspectRatioDecay = 2.0;
+	constexpr double aspectRatioDecay = 5.0;
 
 	for (const vector<Point>& contour : contours) {
 		if (contour.size() < 3) {
