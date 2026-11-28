@@ -259,6 +259,72 @@ vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
 	return bestRectangle;
 }
 
+// Return the three highest-scoring axis-aligned rectangle candidates, ordered best to worst.
+vector<vector<Point>> convexHullRectangleFitTop3(const vector<vector<Point>>& contours) {
+	struct Candidate {
+		vector<Point> rectangle;
+		double score;
+		double area;
+	};
+
+	vector<Candidate> candidates;
+	const double minimumRectangleArea = 10.0;
+	const double targetAspectRatio = 4.2;
+	const double aspectRatioDecay = 5.0;
+
+	for (const vector<Point>& contour : contours) {
+		if (contour.size() < 3) {
+			continue;
+		}
+
+		vector<Point> hull;
+		convexHull(contour, hull);
+		if (hull.size() < 3) {
+			continue;
+		}
+
+		Rect fittedRectangle = boundingRect(hull);
+		double rectangleArea = static_cast<double>(fittedRectangle.area());
+		if (rectangleArea < minimumRectangleArea) {
+			continue;
+		}
+
+		double rectangularity = contourArea(hull) / rectangleArea;
+		double aspectRatio = static_cast<double>(fittedRectangle.width) /
+			fittedRectangle.height;
+		double distanceToTarget = abs(aspectRatio - targetAspectRatio);
+		double aspectRatioScore = exp(-aspectRatioDecay * distanceToTarget);
+		double score = rectangularity * aspectRatioScore;
+		cout << "Score: " << score << "\n";
+
+		Candidate candidate = {
+			{
+				Point(fittedRectangle.x, fittedRectangle.y),
+				Point(fittedRectangle.x + fittedRectangle.width, fittedRectangle.y),
+				Point(fittedRectangle.x + fittedRectangle.width,
+					fittedRectangle.y + fittedRectangle.height),
+				Point(fittedRectangle.x, fittedRectangle.y + fittedRectangle.height)
+			},
+			score,rectangleArea
+		};
+		candidates.push_back(candidate);
+	}
+
+	sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
+		if (a.score != b.score) {
+			return a.score > b.score;
+		}
+		return a.area > b.area;
+	});
+
+	vector<vector<Point>> topThree;
+	const size_t candidateCount = candidates.size() < 3 ? candidates.size() : 3;
+	for (size_t i = 0; i < candidateCount; i++) {
+		topThree.push_back(candidates[i].rectangle);
+	}
+	return topThree;
+}
+
 
 
 
@@ -304,5 +370,32 @@ Mat findplate(Mat image, int threshold, double minArea, double maxArea) {
 	//Print the x size and y size of the plate corners
 	return plateImage;
 }
+
+vector<Mat> findplates(Mat image, int threshold, double minArea, double maxArea) {
+	vector<Mat> plates;
+	if (image.empty()) {
+		return plates;
+	}
+
+	Mat grayImage;
+	cvtColor(image, grayImage, COLOR_BGR2GRAY);
+
+	Mat sobelImage = sobeledgedetect(grayImage);
+	Mat binaryImage = CreateBinaryImage(sobelImage, threshold);
+	vector<vector<Point>> contours = findContoursAndSaveCorners(binaryImage);
+	contours = filterContoursByArea(contours, minArea, maxArea);
+
+	vector<vector<Point>> plateCorners = convexHullRectangleFitTop3(contours);
+	for (const vector<Point>& corners : plateCorners) {
+		Mat plateImage = cropImage(grayImage, corners);
+		if (!plateImage.empty()) {
+			plates.push_back(plateImage);
+		}
+	}
+
+	return plates;
+}
+
+
 
 

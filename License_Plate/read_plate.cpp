@@ -1,6 +1,7 @@
 
 #include "read_plate.h"
 #include <opencv2/imgproc.hpp>
+#include <opencv2/freetype.hpp>
 //#include <opencv2/geometry.hpp>
 #include <cmath>
 
@@ -61,21 +62,29 @@ static array<double, 7> getHu(const Mat& image) {
 }
 
 
-// Generate reference characters using OpenCV fonts
+// Generate reference characters using DIN 1451 and OpenCV Hershey fonts
 static vector<CharacterTemplate> createTemplates() {
     const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    const int fonts[] = { FONT_HERSHEY_SIMPLEX, FONT_HERSHEY_DUPLEX,
-                          FONT_HERSHEY_COMPLEX, FONT_HERSHEY_TRIPLEX, FONT_HERSHEY_PLAIN };
-    const double scales[] = { 1.0, 1.4, 1.8 };
+    const int heights[] = { 72, 84, 96 };
+    const int thicknesses[] = { -1, 1, 2, 3 };
     const Mat kernel = Mat::ones(2, 2, CV_8U);
     vector<CharacterTemplate> refs;
 
-    for (char ch : alphabet) {
-        for (int font : fonts) {
-            for (int thickness = 1; thickness <= 4; ++thickness) {
-                for (double scale : scales) {
+    const string fontPaths[] = {
+        "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Fonts\\din1451alt.ttf",
+        "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Fonts\\din1451alt G.ttf"
+    };
+
+    for (const string& fontPath : fontPaths) {
+        Ptr<freetype::FreeType2> font = freetype::createFreeType2();
+        font->loadFontData(fontPath, 0);
+
+        for (char ch : alphabet) {
+            for (int height : heights) {
+                for (int thickness : thicknesses) {
                     Mat canvas = Mat::zeros(100, 85, CV_8U);
-                    putText(canvas, string(1, ch), Point(6, 75), font, scale, Scalar(255), thickness, LINE_AA);
+                    font->putText(canvas, string(1, ch), Point(6, 80), height,
+                                  Scalar(255), thickness, LINE_AA, true);
 
                     Mat original = normalizeCharacter(canvas), thicker, thinner;
                     dilate(original, thicker, kernel);
@@ -88,6 +97,36 @@ static vector<CharacterTemplate> createTemplates() {
             }
         }
     }
+
+    const int hersheyFonts[] = {
+        FONT_HERSHEY_SIMPLEX,
+        FONT_HERSHEY_DUPLEX,
+        FONT_HERSHEY_COMPLEX,
+        FONT_HERSHEY_TRIPLEX,
+        FONT_HERSHEY_PLAIN
+    };
+    const double hersheyScales[] = { 1.0, 1.4, 1.8 };
+
+    for (char ch : alphabet) {
+        for (int font : hersheyFonts) {
+            for (int thickness = 1; thickness <= 4; ++thickness) {
+                for (double scale : hersheyScales) {
+                    Mat canvas = Mat::zeros(100, 85, CV_8U);
+                    putText(canvas, string(1, ch), Point(6, 75), font, scale,
+                            Scalar(255), thickness, LINE_AA);
+
+                    Mat original = normalizeCharacter(canvas), thicker, thinner;
+                    dilate(original, thicker, kernel);
+                    erode(original, thinner, kernel);
+
+                    for (const Mat& shape : { original, thicker, thinner }) {
+                        refs.push_back({ ch, shape, getBoundary(shape), getCenter(shape), getHu(shape) });
+                    }
+                }
+            }
+        }
+    }
+
     return refs;
 }
 
