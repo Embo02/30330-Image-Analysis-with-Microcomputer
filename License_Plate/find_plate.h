@@ -13,7 +13,7 @@ Mat gaussianfilter3x3(Mat image);
 Mat gaussianfilter5x5(Mat image);
 Mat CreateBinaryImage(Mat image, int threshold);
 Mat findContoursAndDraw(Mat binaryImage, int minArea, int maxArea);
-vector<vector<Point>> findContoursAndSaveCorners(Mat binaryImage);
+vector<vector<Point>> findContours(Mat binaryImage);
 vector<Point> mostrectangle(vector<vector<Point>> contours);
 vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours);
 vector<vector<Point>> convexHullRectangleFitTop3(const vector<vector<Point>>& contours);

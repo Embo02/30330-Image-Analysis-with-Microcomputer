@@ -7,7 +7,7 @@
 
 
 
-string imagepath2 = "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Pictures\\binguscar.png";
+string imagepath2 = "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Pictures\\badcar.png";
 
 
 Mat img2 = imread(imagepath2, IMREAD_GRAYSCALE);
@@ -30,29 +30,29 @@ int main()
 
     imshow("Binary Image", binarysobel);
 
-    Mat coloredContours = findContoursAndDraw(binarysobel, 3000, 10000);
+    Mat coloredContours = findContoursAndDraw(binarysobel, 1000, 10000);
     imshow("Colored Contours", coloredContours);
 
-    vector<vector<Point>> contourscorners = findContoursAndSaveCorners(binarysobel);
-    vector<vector<Point>> filteredContours = filterContoursByArea(contourscorners, 3000, 10000);
+    vector<vector<Point>> contourscorners = findContours(binarysobel);
+    vector<vector<Point>> filteredContours = filterContoursByArea(contourscorners, 1000, 10000);
     vector<Point> mostrect = mostrectangle(filteredContours);
   
 
 
     
 
-    vector<Mat> croppedImages = findplates(img21, 200, 3000, 10000);
+    vector<Mat> croppedImages = findplates(img21, 200, 1000, 10000);
     showPlateResult(croppedImages[0], 1);
-    showPlateResult(croppedImages[1], 1);
-    showPlateResult(croppedImages[2], 1);
+    showPlateResult(croppedImages[1], 2);
+    showPlateResult(croppedImages[2], 3);
 
     
     //print time to console
    
 
     
-/*
-    cv::Mat img(400, 1000, CV_8UC3, cv::Scalar(0, 0, 0));
+    /*
+    cv::Mat img(300, 1200, CV_8UC3, cv::Scalar(0, 0, 0));
 
     auto ft2 = cv::freetype::createFreeType2();
 
@@ -60,7 +60,7 @@ int main()
 
     ft2->putText(
         img,
-        "Sphinx of Black Quartz, Judge My Vow",
+        "Sphinx of Black Quartz, Judge My Vow 1234567890",
         cv::Point(50, 200),
         48,                         // size in pixels
         cv::Scalar(255, 255, 255),
@@ -71,8 +71,8 @@ int main()
 
     cv::imshow("Text", img);
     cv::waitKey(0);
-	*/
-
+	
+    */
 
 
     //runLiveCamera(0);

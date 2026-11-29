@@ -32,6 +32,7 @@ Mat sobeledgedetect(Mat image) {
 	Mat filtered_image = image.clone();
 	//Mat filtered_image = gaussianfilter3x3(image);
 	//Mat filtered_image = gaussianfilter5x5(image);
+	//Mat filtered_image = lowpass3x3filter( image);
 	//Mat filtered_image = lowpass5x5filter( image);
 	float kernelX[3][3] = { { -1, 0, 1 }, { -2, 0, 2 }, { -1, 0, 1 } };
 	float kernelY[3][3] = { { -1, -2, -1 }, { 0, 0, 0 }, { 1, 2, 1 } };
@@ -47,8 +48,8 @@ Mat sobeledgedetect(Mat image) {
 	//magnitude(filtered_image_x, filtered_image_y, gradient_magnitude);
 
 	convertScaleAbs(gradient_magnitude, filtered_image);
-	//Cut the border of the image by 6 pixels on each side
-	filtered_image = filtered_image(Rect(3, 3, filtered_image.cols - 6, filtered_image.rows - 6));
+	//Cut the border of the image by 1 pixels on each side
+	filtered_image = filtered_image(Rect(1, 1, filtered_image.cols - 2, filtered_image.rows - 2));
 
 	return filtered_image;
 }
@@ -165,9 +166,8 @@ Mat findContoursAndDraw(Mat binaryImage , int minArea , int maxArea) {
 	return colorImage;		
 }
 
-//use opencv function to find all the contours of the binary image save their corners in a vector and return the vector
-//filter out small contours with area less than 100
-vector<vector<Point>> findContoursAndSaveCorners(Mat binaryImage) {
+//use opencv function to find all the contours of the binary image returns a vector containg all the contours found in the image
+vector<vector<Point>> findContours(Mat binaryImage) {
 	vector<	vector<Point>> contours;
 	vector<Vec4i> hierarchy;
 	findContours(binaryImage, contours, hierarchy, RETR_TREE, CHAIN_APPROX_SIMPLE);
@@ -359,7 +359,7 @@ Mat findplate(Mat image, int threshold, double minArea, double maxArea) {
 	cout << "time taken for contour detection :" << time << "\n";
 	
 	Mat binaryImage = CreateBinaryImage(sobelImage, threshold);
-	vector<vector<Point>> contours = findContoursAndSaveCorners(binaryImage);
+	vector<vector<Point>> contours = findContours(binaryImage);
 	contours = filterContoursByArea(contours, minArea, maxArea);
 	
 	//vector<Point> plateCorners = mostrectangle(contours);
@@ -382,7 +382,7 @@ vector<Mat> findplates(Mat image, int threshold, double minArea, double maxArea)
 
 	Mat sobelImage = sobeledgedetect(grayImage);
 	Mat binaryImage = CreateBinaryImage(sobelImage, threshold);
-	vector<vector<Point>> contours = findContoursAndSaveCorners(binaryImage);
+	vector<vector<Point>> contours = findContours(binaryImage);
 	contours = filterContoursByArea(contours, minArea, maxArea);
 
 	vector<vector<Point>> plateCorners = convexHullRectangleFitTop3(contours);

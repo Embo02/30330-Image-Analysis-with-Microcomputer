@@ -8,7 +8,7 @@
 
 using namespace cv;
 using namespace std;
-constexpr int HU_MOMENTS_USED = 4;
+constexpr int HU_MOMENTS_USED = 7;
 
 struct CharacterTemplate { char symbol; Mat shape, boundary; Point2d center; array<double, 7> hu; };
 struct CharacterRegion { Rect box; };
@@ -72,7 +72,7 @@ static vector<CharacterTemplate> createTemplates() {
 
     const string fontPaths[] = {
         "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Fonts\\din1451alt.ttf",
-        "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Fonts\\din1451alt G.ttf"
+        "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Fonts\\DINEngschriftStd.otf"
     };
 
     for (const string& fontPath : fontPaths) {
@@ -84,7 +84,7 @@ static vector<CharacterTemplate> createTemplates() {
                 for (int thickness : thicknesses) {
                     Mat canvas = Mat::zeros(100, 85, CV_8U);
                     font->putText(canvas, string(1, ch), Point(6, 80), height,
-                                  Scalar(255), thickness, LINE_AA, true);
+                        Scalar(255), thickness, LINE_AA, true);
 
                     Mat original = normalizeCharacter(canvas), thicker, thinner;
                     dilate(original, thicker, kernel);
@@ -113,7 +113,7 @@ static vector<CharacterTemplate> createTemplates() {
                 for (double scale : hersheyScales) {
                     Mat canvas = Mat::zeros(100, 85, CV_8U);
                     putText(canvas, string(1, ch), Point(6, 75), font, scale,
-                            Scalar(255), thickness, LINE_AA);
+                        Scalar(255), thickness, LINE_AA);
 
                     Mat original = normalizeCharacter(canvas), thicker, thinner;
                     dilate(original, thicker, kernel);
