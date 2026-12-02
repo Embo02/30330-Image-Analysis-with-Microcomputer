@@ -246,7 +246,21 @@ string readPlate(const Mat& plateImage) {
 
             cvtColor(binary, bestPreview, COLOR_GRAY2BGR);
             for (int i = 0; i < 7; ++i) {
-                rectangle(bestPreview, regions[start + i].box, Scalar(0, 255, 0), 2);
+                Rect box = regions[start + i].box;
+                rectangle(bestPreview, box, Scalar(0, 255, 0), 2);
+
+                string character(1, text[i]);
+                int baseline = 0;
+                Size labelSize = getTextSize(character, FONT_HERSHEY_SIMPLEX, 0.7, 2, &baseline);
+                int labelX = box.x + (box.width - labelSize.width) / 2;
+                int labelY = box.y - 5;
+                
+                    labelY = box.y + box.height + labelSize.height + 5;
+                
+                putText(bestPreview, character, Point(max(0, labelX), labelY),
+                        FONT_HERSHEY_SIMPLEX, 0.9, Scalar(0, 0, 255), 2, LINE_AA);
+                putText(bestPreview, character, Point(max(0, labelX)+2, labelY-2),
+                        FONT_HERSHEY_SIMPLEX, 0.7, Scalar(120, 200, 80), 2, LINE_AA);
             }
         }
     }
@@ -256,14 +270,26 @@ string readPlate(const Mat& plateImage) {
 
     return bestText;
 }
-void showPlateResult(const Mat& croppedImage, int index) {
+void showPlateResult(const Mat& croppedImage, int index, const Mat originalImage) {
     if (croppedImage.empty()) {
         cout << "No license plate detected." << endl;
         return;
     }
-    String DisplayText = "Cropped Image :";
-    DisplayText += to_string(index);
-    imshow(DisplayText, croppedImage);
-    String plateText = readPlate(croppedImage);
-    cout << "Detected plate: " << plateText << endl;
+	String DisplayText = "Score :";
+	DisplayText += to_string(index);
+	String plateText = readPlate(croppedImage);
+
+    imshow(DisplayText + " - Cropped Image", croppedImage);
+
+    namedWindow(DisplayText, WINDOW_NORMAL | WINDOW_KEEPRATIO);
+    resizeWindow(DisplayText, 4000/2 , 3000/2);
+
+	Mat preview = originalImage.clone();
+    //putText(preview, plateText, Point(20-2, 100-2), FONT_HERSHEY_SIMPLEX, 3.1, Scalar(0, 0, 0), 5, LINE_AA);
+	putText(preview, plateText, Point(80, 400), FONT_HERSHEY_SIMPLEX,16.0, Scalar(0, 0, 255), 16, LINE_AA);
+	imshow(DisplayText, preview);
+
+	cout << "Detected plate: " << plateText << endl;
+	// Print original image with the text of the detected plate on top of the image
+    
 }

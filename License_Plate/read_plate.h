@@ -12,4 +12,4 @@
 #include <vector>
 
 std::string readPlate(const cv::Mat& plateImage);
-void showPlateResult(const cv::Mat& croppedImage, int index);
+void showPlateResult(const cv::Mat& croppedImage, int index, const cv::Mat originalImage);
