@@ -194,12 +194,12 @@ string readPlate(const Mat& plateImage) {
         cerr << "No cropped plate was supplied.\n";
         return "";
     }
-    float starttime = getTickCount();
+    //float starttime = getTickCount();
     static const vector<CharacterTemplate> refs = createTemplates();
-    float stoptime = getTickCount();
-    float time = (stoptime - starttime) / getTickFrequency();
+    //float stoptime = getTickCount();
+    //float time = (stoptime - starttime) / getTickFrequency();
     //print time to console
-    cout << "time taken for createTemplates :" << time << "\n";
+    //cout << "time taken for createTemplates :" << time << "\n";
     Mat gray;
 
     if (plateImage.channels() == 3) cvtColor(plateImage, gray, COLOR_BGR2GRAY);
@@ -247,10 +247,11 @@ string readPlate(const Mat& plateImage) {
             cvtColor(binary, bestPreview, COLOR_GRAY2BGR);
             for (int i = 0; i < 7; ++i) {
                 Rect box = regions[start + i].box;
-                rectangle(bestPreview, box, Scalar(0, 255, 0), 2);
+                //rectangle(bestPreview, box, Scalar(0, 255, 0), 2);
 
                 string character(1, text[i]);
                 int baseline = 0;
+                /*
                 Size labelSize = getTextSize(character, FONT_HERSHEY_SIMPLEX, 0.7, 2, &baseline);
                 int labelX = box.x + (box.width - labelSize.width) / 2;
                 int labelY = box.y - 5;
@@ -261,11 +262,12 @@ string readPlate(const Mat& plateImage) {
                         FONT_HERSHEY_SIMPLEX, 0.9, Scalar(0, 0, 255), 2, LINE_AA);
                 putText(bestPreview, character, Point(max(0, labelX)+2, labelY-2),
                         FONT_HERSHEY_SIMPLEX, 0.7, Scalar(120, 200, 80), 2, LINE_AA);
+                        */
             }
         }
     }
 
-    if (!bestPreview.empty()) imshow("Classical Character Segmentation", bestPreview);
+    //if (!bestPreview.empty()) imshow("Classical Character Segmentation", bestPreview);
     if (bestText.empty()) cerr << "Could not isolate seven characters.\n";
 
     return bestText;
@@ -285,8 +287,8 @@ void showPlateResult(const Mat& croppedImage, int index, const Mat originalImage
     resizeWindow(DisplayText, 4000/2 , 3000/2);
 
 	Mat preview = originalImage.clone();
-    //putText(preview, plateText, Point(20-2, 100-2), FONT_HERSHEY_SIMPLEX, 3.1, Scalar(0, 0, 0), 5, LINE_AA);
-	putText(preview, plateText, Point(80, 400), FONT_HERSHEY_SIMPLEX,16.0, Scalar(0, 0, 255), 16, LINE_AA);
+    putText(preview, plateText, Point(20-2, 100-2), FONT_HERSHEY_SIMPLEX, 3.1, Scalar(0, 0, 255), 5, LINE_AA);
+	//putText(preview, plateText, Point(80, 400), FONT_HERSHEY_SIMPLEX,16.0, Scalar(0, 0, 255), 16, LINE_AA);
 	imshow(DisplayText, preview);
 
 	cout << "Detected plate: " << plateText << endl;

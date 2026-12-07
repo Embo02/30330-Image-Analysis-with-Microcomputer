@@ -7,7 +7,9 @@
 #include <opencv2/imgproc.hpp>
 
 
-string imagepath2 = "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Pictures\\Haber-Bosch2.jpg";
+
+string imagepath2 = "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Pictures\\tysknummerplade.jpg";
+
 
 
 Mat img2 = imread(imagepath2, IMREAD_GRAYSCALE);
@@ -34,7 +36,12 @@ int main()
     imshow("Binary Image", binarysobel);
 
     Mat coloredContours = findContoursAndDraw(binarysobel, 1000, 100000);
+  
+    namedWindow("Colored Contours", WINDOW_NORMAL | WINDOW_KEEPRATIO);
+    resizeWindow("Colored Contours", 4000 / 2, 3000 / 2);
     imshow("Colored Contours", coloredContours);
+
+
 
     vector<vector<Point>> contourscorners = findContours(binarysobel);
     vector<vector<Point>> filteredContours = filterContoursByArea(contourscorners, 1000, 100000);
@@ -42,40 +49,48 @@ int main()
     
     
 
-    
-
+    float starttime = getTickCount();
+   
     vector<Mat> croppedImages = findplates(img21, 200, 1000, 100000);
     showPlateResult(croppedImages[0], 1, img21);
     showPlateResult(croppedImages[1], 2, img21);
     showPlateResult(croppedImages[2], 3, img21);
 
-    
+    float stoptime = getTickCount();
+    float time = (stoptime - starttime) / getTickFrequency();
     //print time to console
+    cout << "time taken for first image:" << time << "\n";
+
+
+
+   
+    float starttime2 = getTickCount();
+
+    vector<Mat> croppedImages2 = findplates(img21, 200, 1000, 100000);
+
+    float stoptime2 = getTickCount();
+    float time2 = (stoptime2 - starttime2) / getTickFrequency();
+    //print time to console
+    cout << "time taken for findplates :" << time2 << "\n";
+    
+
+    float starttime3 = getTickCount();
+
+    showPlateResult(croppedImages2[0], 1, img21);
+    showPlateResult(croppedImages2[1], 2, img21);
+    showPlateResult(croppedImages2[2], 3, img21);
+
+    float stoptime3 = getTickCount();
+    float time3 = (stoptime3 - starttime3) / getTickFrequency();
+    //print time to console
+    cout << "time taken for showPlateResult after template has been created:" << time3  << "\n";
+
+    
+
+
    
 
     
-    /*
-    cv::Mat img(300, 1200, CV_8UC3, cv::Scalar(0, 0, 0));
-
-    auto ft2 = cv::freetype::createFreeType2();
-
-    ft2->loadFontData("C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Fonts\\din1451alt.ttf", 0);
-
-    ft2->putText(
-        img,
-        "Sphinx of Black Quartz, Judge My Vow 1234567890",
-        cv::Point(50, 200),
-        48,                         // size in pixels
-        cv::Scalar(255, 255, 255),
-        -1,
-        cv::LINE_AA,
-        true
-    );
-
-    cv::imshow("Text", img);
-    cv::waitKey(0);
-	
-    */
 
 
     //runLiveCamera(0);

@@ -101,29 +101,30 @@ Mat gaussianfilter3x3(Mat image) {
 	return filtered_image;
 }
 
-//make a gaussian filter kernel of size 5x5 and sigma = 1.0
+// 5x5 Gaussian kernel (sigma approximately 1.0), normalized to weight sum 256
 Mat gaussianfilter5x5(Mat image) {
-	Mat filtered_image = Mat::zeros(image.size(), CV_8U);
+	Mat filtered_image;
 	Mat padded_image;
 	copyMakeBorder(image, padded_image, 2, 2, 2, 2, BORDER_REPLICATE);
 
-	float kernel[5][5] = {
-		{ 1.0f / 273.0f, 4.0f / 273.0f, 7.0f / 273.0f, 4.0f / 273.0f, 1.0f / 273.0f },
-		{ 4.0f / 273.0f, 16.0f / 273.0f, 26.0f / 273.0f, 16.0f / 273.0f, 4.0f / 273.0f },
-		{ 7.0f / 273.0f, 26.0f / 273.0f, 41.0f / 273.0f, 26.0f / 273.0f, 7.0f / 273.0f },
-		{ 4.0f / 273.0f, 16.0f / 273.0f, 26.0f / 273.0f, 16.0f / 273.0f, 4.0f / 273.0f },
-		{ 1.0f / 273.0f, 4.0f / 273.0f, 7.0f / 273.0f, 4.0f / 273.0f, 1.0f / 273.0f }
+	int kernel[5][5] = {
+		{ 1, 4, 6, 4, 1 },
+		{ 4, 16, 24, 16, 4 },
+		{ 6, 24, 36, 24, 6 },
+		{ 4, 16, 24, 16, 4 },
+		{ 1, 4, 6, 4, 1 }
 	};
 
-	for (int i = 2; i < image.rows - 2; i++) {
-		for (int j = 2; j < image.cols - 2; j++) {
-			float sum = 0.0;
-			for (int k = -2; k < 3; k++) {
-				for (int l = -2; l < 3; l++) {
-					sum += kernel[k + 2][l + 2] * padded_image.at<uchar>(i + k , j + l );
+	filtered_image = Mat::zeros(image.size(), CV_8U);
+	for (int i = 0; i < image.rows; i++) {
+		for (int j = 0; j < image.cols; j++) {
+			int sum = 0;
+			for (int k = -2; k <= 2; k++) {
+				for (int l = -2; l <= 2; l++) {
+					sum += kernel[k + 2][l + 2] * padded_image.at<uchar>(i + k + 2, j + l + 2);
 				}
 			}
-			filtered_image.at<uchar>(i, j) = cv::saturate_cast<uchar>(sum);
+			filtered_image.at<uchar>(i, j) = cv::saturate_cast<uchar>((sum + 128) / 256);
 		}
 	}
 
@@ -295,7 +296,7 @@ vector<vector<Point>> convexHullRectangleFitTop3(const vector<vector<Point>>& co
 		double distanceToTarget = abs(aspectRatio - targetAspectRatio);
 		double aspectRatioScore = exp(-aspectRatioDecay * distanceToTarget);
 		double score = rectangularity * aspectRatioScore;
-		cout << "Score: " << score << "\n";
+		//cout << "Score: " << score << "\n";
 
 		Candidate candidate = {
 			{
@@ -353,10 +354,10 @@ Mat findplate(Mat image, int threshold, double minArea, double maxArea) {
 	Mat sobelImage = sobeledgedetect(grayImage);
 	
 
-	float stoptime = getTickCount();
-	float time = (stoptime - starttime) / getTickFrequency();
+	//float stoptime = getTickCount();
+	//float time = (stoptime - starttime) / getTickFrequency();
 	//print time to console
-	cout << "time taken for contour detection :" << time << "\n";
+	//cout << "time taken for contour detection :" << time << "\n";
 	
 	Mat binaryImage = CreateBinaryImage(sobelImage, threshold);
 	vector<vector<Point>> contours = findContours(binaryImage);
