@@ -32,6 +32,7 @@ Mat sobeledgedetect(Mat image) {
 	Mat filtered_image = image.clone();
 	//Mat filtered_image = gaussianfilter3x3(image);
 	//Mat filtered_image = gaussianfilter5x5(image);
+	//Mat filtered_image = lowpass3x3filter( image);
 	//Mat filtered_image = lowpass5x5filter( image);
 	float kernelX[3][3] = { { -1, 0, 1 }, { -2, 0, 2 }, { -1, 0, 1 } };
 	float kernelY[3][3] = { { -1, -2, -1 }, { 0, 0, 0 }, { 1, 2, 1 } };
@@ -47,8 +48,8 @@ Mat sobeledgedetect(Mat image) {
 	//magnitude(filtered_image_x, filtered_image_y, gradient_magnitude);
 
 	convertScaleAbs(gradient_magnitude, filtered_image);
-	//Cut the border of the image by 6 pixels on each side
-	filtered_image = filtered_image(Rect(3, 3, filtered_image.cols - 6, filtered_image.rows - 6));
+	//Cut the border of the image by 1 pixels on each side
+	filtered_image = filtered_image(Rect(1, 1, filtered_image.cols - 2, filtered_image.rows - 2));
 
 	return filtered_image;
 }
@@ -100,29 +101,30 @@ Mat gaussianfilter3x3(Mat image) {
 	return filtered_image;
 }
 
-//make a gaussian filter kernel of size 5x5 and sigma = 1.0
+// 5x5 Gaussian kernel (sigma approximately 1.0), normalized to weight sum 256
 Mat gaussianfilter5x5(Mat image) {
-	Mat filtered_image = Mat::zeros(image.size(), CV_8U);
+	Mat filtered_image;
 	Mat padded_image;
 	copyMakeBorder(image, padded_image, 2, 2, 2, 2, BORDER_REPLICATE);
 
-	float kernel[5][5] = {
-		{ 1.0f / 273.0f, 4.0f / 273.0f, 7.0f / 273.0f, 4.0f / 273.0f, 1.0f / 273.0f },
-		{ 4.0f / 273.0f, 16.0f / 273.0f, 26.0f / 273.0f, 16.0f / 273.0f, 4.0f / 273.0f },
-		{ 7.0f / 273.0f, 26.0f / 273.0f, 41.0f / 273.0f, 26.0f / 273.0f, 7.0f / 273.0f },
-		{ 4.0f / 273.0f, 16.0f / 273.0f, 26.0f / 273.0f, 16.0f / 273.0f, 4.0f / 273.0f },
-		{ 1.0f / 273.0f, 4.0f / 273.0f, 7.0f / 273.0f, 4.0f / 273.0f, 1.0f / 273.0f }
+	int kernel[5][5] = {
+		{ 1, 4, 6, 4, 1 },
+		{ 4, 16, 24, 16, 4 },
+		{ 6, 24, 36, 24, 6 },
+		{ 4, 16, 24, 16, 4 },
+		{ 1, 4, 6, 4, 1 }
 	};
 
-	for (int i = 2; i < image.rows - 2; i++) {
-		for (int j = 2; j < image.cols - 2; j++) {
-			float sum = 0.0;
-			for (int k = -2; k < 3; k++) {
-				for (int l = -2; l < 3; l++) {
-					sum += kernel[k + 2][l + 2] * padded_image.at<uchar>(i + k , j + l );
+	filtered_image = Mat::zeros(image.size(), CV_8U);
+	for (int i = 0; i < image.rows; i++) {
+		for (int j = 0; j < image.cols; j++) {
+			int sum = 0;
+			for (int k = -2; k <= 2; k++) {
+				for (int l = -2; l <= 2; l++) {
+					sum += kernel[k + 2][l + 2] * padded_image.at<uchar>(i + k + 2, j + l + 2);
 				}
 			}
-			filtered_image.at<uchar>(i, j) = cv::saturate_cast<uchar>(sum);
+			filtered_image.at<uchar>(i, j) = cv::saturate_cast<uchar>((sum + 128) / 256);
 		}
 	}
 
@@ -165,9 +167,8 @@ Mat findContoursAndDraw(Mat binaryImage , int minArea , int maxArea) {
 	return colorImage;		
 }
 
-//use opencv function to find all the contours of the binary image save their corners in a vector and return the vector
-//filter out small contours with area less than 100
-vector<vector<Point>> findContoursAndSaveCorners(Mat binaryImage) {
+//use opencv function to find all the contours of the binary image returns a vector containg all the contours found in the image
+vector<vector<Point>> findContours(Mat binaryImage) {
 	vector<	vector<Point>> contours;
 	vector<Vec4i> hierarchy;
 	findContours(binaryImage, contours, hierarchy, RETR_TREE, CHAIN_APPROX_SIMPLE);
@@ -259,6 +260,72 @@ vector<Point> convexHullRectangleFit(const vector<vector<Point>>& contours) {
 	return bestRectangle;
 }
 
+// Return the three highest-scoring axis-aligned rectangle candidates, ordered best to worst.
+vector<vector<Point>> convexHullRectangleFitTop3(const vector<vector<Point>>& contours) {
+	struct Candidate {
+		vector<Point> rectangle;
+		double score;
+		double area;
+	};
+
+	vector<Candidate> candidates;
+	const double minimumRectangleArea = 10.0;
+	const double targetAspectRatio = 4.2;
+	const double aspectRatioDecay = 5.0;
+
+	for (const vector<Point>& contour : contours) {
+		if (contour.size() < 3) {
+			continue;
+		}
+
+		vector<Point> hull;
+		convexHull(contour, hull);
+		if (hull.size() < 3) {
+			continue;
+		}
+
+		Rect fittedRectangle = boundingRect(hull);
+		double rectangleArea = static_cast<double>(fittedRectangle.area());
+		if (rectangleArea < minimumRectangleArea) {
+			continue;
+		}
+
+		double rectangularity = contourArea(hull) / rectangleArea;
+		double aspectRatio = static_cast<double>(fittedRectangle.width) /
+			fittedRectangle.height;
+		double distanceToTarget = abs(aspectRatio - targetAspectRatio);
+		double aspectRatioScore = exp(-aspectRatioDecay * distanceToTarget);
+		double score = rectangularity * aspectRatioScore;
+		//cout << "Score: " << score << "\n";
+
+		Candidate candidate = {
+			{
+				Point(fittedRectangle.x, fittedRectangle.y),
+				Point(fittedRectangle.x + fittedRectangle.width, fittedRectangle.y),
+				Point(fittedRectangle.x + fittedRectangle.width,
+					fittedRectangle.y + fittedRectangle.height),
+				Point(fittedRectangle.x, fittedRectangle.y + fittedRectangle.height)
+			},
+			score,rectangleArea
+		};
+		candidates.push_back(candidate);
+	}
+
+	sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
+		if (a.score != b.score) {
+			return a.score > b.score;
+		}
+		return a.area > b.area;
+	});
+
+	vector<vector<Point>> topThree;
+	const size_t candidateCount = candidates.size() < 3 ? candidates.size() : 3;
+	for (size_t i = 0; i < candidateCount; i++) {
+		topThree.push_back(candidates[i].rectangle);
+	}
+	return topThree;
+}
+
 
 
 
@@ -287,13 +354,13 @@ Mat findplate(Mat image, int threshold, double minArea, double maxArea) {
 	Mat sobelImage = sobeledgedetect(grayImage);
 	
 
-	float stoptime = getTickCount();
-	float time = (stoptime - starttime) / getTickFrequency();
+	//float stoptime = getTickCount();
+	//float time = (stoptime - starttime) / getTickFrequency();
 	//print time to console
-	cout << "time taken for contour detection :" << time << "\n";
+	//cout << "time taken for contour detection :" << time << "\n";
 	
 	Mat binaryImage = CreateBinaryImage(sobelImage, threshold);
-	vector<vector<Point>> contours = findContoursAndSaveCorners(binaryImage);
+	vector<vector<Point>> contours = findContours(binaryImage);
 	contours = filterContoursByArea(contours, minArea, maxArea);
 	
 	//vector<Point> plateCorners = mostrectangle(contours);
@@ -304,5 +371,32 @@ Mat findplate(Mat image, int threshold, double minArea, double maxArea) {
 	//Print the x size and y size of the plate corners
 	return plateImage;
 }
+
+vector<Mat> findplates(Mat image, int threshold, double minArea, double maxArea) {
+	vector<Mat> plates;
+	if (image.empty()) {
+		return plates;
+	}
+
+	Mat grayImage;
+	cvtColor(image, grayImage, COLOR_BGR2GRAY);
+
+	Mat sobelImage = sobeledgedetect(grayImage);
+	Mat binaryImage = CreateBinaryImage(sobelImage, threshold);
+	vector<vector<Point>> contours = findContours(binaryImage);
+	contours = filterContoursByArea(contours, minArea, maxArea);
+
+	vector<vector<Point>> plateCorners = convexHullRectangleFitTop3(contours);
+	for (const vector<Point>& corners : plateCorners) {
+		Mat plateImage = cropImage(grayImage, corners);
+		if (!plateImage.empty()) {
+			plates.push_back(plateImage);
+		}
+	}
+
+	return plates;
+}
+
+
 
 

@@ -1,13 +1,14 @@
 
 #include "read_plate.h"
 #include <opencv2/imgproc.hpp>
+#include <opencv2/freetype.hpp>
 //#include <opencv2/geometry.hpp>
 #include <cmath>
 
 
 using namespace cv;
 using namespace std;
-constexpr int HU_MOMENTS_USED = 4;
+constexpr int HU_MOMENTS_USED = 7;
 
 struct CharacterTemplate { char symbol; Mat shape, boundary; Point2d center; array<double, 7> hu; };
 struct CharacterRegion { Rect box; };
@@ -61,21 +62,29 @@ static array<double, 7> getHu(const Mat& image) {
 }
 
 
-// Generate reference characters using OpenCV fonts
+// Generate reference characters using DIN 1451 and OpenCV Hershey fonts
 static vector<CharacterTemplate> createTemplates() {
     const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    const int fonts[] = { FONT_HERSHEY_SIMPLEX, FONT_HERSHEY_DUPLEX,
-                          FONT_HERSHEY_COMPLEX, FONT_HERSHEY_TRIPLEX, FONT_HERSHEY_PLAIN };
-    const double scales[] = { 1.0, 1.4, 1.8 };
+    const int heights[] = { 72, 84, 96 };
+    const int thicknesses[] = { -1, 1, 2, 3 };
     const Mat kernel = Mat::ones(2, 2, CV_8U);
     vector<CharacterTemplate> refs;
 
-    for (char ch : alphabet) {
-        for (int font : fonts) {
-            for (int thickness = 1; thickness <= 4; ++thickness) {
-                for (double scale : scales) {
+    const string fontPaths[] = {
+        "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Fonts\\din1451alt.ttf",
+        "C:\\Users\\embo7\\Desktop\\DTU\\30330 Image Analysis with Microcomputer\\Project\\30330-Image-Analysis-with-Microcomputer\\Fonts\\DINEngschriftStd.otf"
+    };
+
+    for (const string& fontPath : fontPaths) {
+        Ptr<freetype::FreeType2> font = freetype::createFreeType2();
+        font->loadFontData(fontPath, 0);
+
+        for (char ch : alphabet) {
+            for (int height : heights) {
+                for (int thickness : thicknesses) {
                     Mat canvas = Mat::zeros(100, 85, CV_8U);
-                    putText(canvas, string(1, ch), Point(6, 75), font, scale, Scalar(255), thickness, LINE_AA);
+                    font->putText(canvas, string(1, ch), Point(6, 80), height,
+                        Scalar(255), thickness, LINE_AA, true);
 
                     Mat original = normalizeCharacter(canvas), thicker, thinner;
                     dilate(original, thicker, kernel);
@@ -88,6 +97,36 @@ static vector<CharacterTemplate> createTemplates() {
             }
         }
     }
+
+    const int hersheyFonts[] = {
+        FONT_HERSHEY_SIMPLEX,
+        FONT_HERSHEY_DUPLEX,
+        FONT_HERSHEY_COMPLEX,
+        FONT_HERSHEY_TRIPLEX,
+        FONT_HERSHEY_PLAIN
+    };
+    const double hersheyScales[] = { 1.0, 1.4, 1.8 };
+
+    for (char ch : alphabet) {
+        for (int font : hersheyFonts) {
+            for (int thickness = 1; thickness <= 4; ++thickness) {
+                for (double scale : hersheyScales) {
+                    Mat canvas = Mat::zeros(100, 85, CV_8U);
+                    putText(canvas, string(1, ch), Point(6, 75), font, scale,
+                        Scalar(255), thickness, LINE_AA);
+
+                    Mat original = normalizeCharacter(canvas), thicker, thinner;
+                    dilate(original, thicker, kernel);
+                    erode(original, thinner, kernel);
+
+                    for (const Mat& shape : { original, thicker, thinner }) {
+                        refs.push_back({ ch, shape, getBoundary(shape), getCenter(shape), getHu(shape) });
+                    }
+                }
+            }
+        }
+    }
+
     return refs;
 }
 
@@ -155,12 +194,12 @@ string readPlate(const Mat& plateImage) {
         cerr << "No cropped plate was supplied.\n";
         return "";
     }
-    float starttime = getTickCount();
+    //float starttime = getTickCount();
     static const vector<CharacterTemplate> refs = createTemplates();
-    float stoptime = getTickCount();
-    float time = (stoptime - starttime) / getTickFrequency();
+    //float stoptime = getTickCount();
+    //float time = (stoptime - starttime) / getTickFrequency();
     //print time to console
-    cout << "time taken for createTemplates :" << time << "\n";
+    //cout << "time taken for createTemplates :" << time << "\n";
     Mat gray;
 
     if (plateImage.channels() == 3) cvtColor(plateImage, gray, COLOR_BGR2GRAY);
@@ -207,24 +246,52 @@ string readPlate(const Mat& plateImage) {
 
             cvtColor(binary, bestPreview, COLOR_GRAY2BGR);
             for (int i = 0; i < 7; ++i) {
-                rectangle(bestPreview, regions[start + i].box, Scalar(0, 255, 0), 2);
+                Rect box = regions[start + i].box;
+                //rectangle(bestPreview, box, Scalar(0, 255, 0), 2);
+
+                string character(1, text[i]);
+                int baseline = 0;
+                /*
+                Size labelSize = getTextSize(character, FONT_HERSHEY_SIMPLEX, 0.7, 2, &baseline);
+                int labelX = box.x + (box.width - labelSize.width) / 2;
+                int labelY = box.y - 5;
+                
+                    labelY = box.y + box.height + labelSize.height + 5;
+                
+                putText(bestPreview, character, Point(max(0, labelX), labelY),
+                        FONT_HERSHEY_SIMPLEX, 0.9, Scalar(0, 0, 255), 2, LINE_AA);
+                putText(bestPreview, character, Point(max(0, labelX)+2, labelY-2),
+                        FONT_HERSHEY_SIMPLEX, 0.7, Scalar(120, 200, 80), 2, LINE_AA);
+                        */
             }
         }
     }
 
-    if (!bestPreview.empty()) imshow("Classical Character Segmentation", bestPreview);
+    //if (!bestPreview.empty()) imshow("Classical Character Segmentation", bestPreview);
     if (bestText.empty()) cerr << "Could not isolate seven characters.\n";
 
     return bestText;
 }
-void showPlateResult(const Mat& croppedImage, int index) {
+void showPlateResult(const Mat& croppedImage, int index, const Mat originalImage) {
     if (croppedImage.empty()) {
         cout << "No license plate detected." << endl;
         return;
     }
-    String DisplayText = "Cropped Image :";
-    DisplayText += to_string(index);
-    imshow(DisplayText, croppedImage);
-    String plateText = readPlate(croppedImage);
-    cout << "Detected plate: " << plateText << endl;
+	String DisplayText = "Score :";
+	DisplayText += to_string(index);
+	String plateText = readPlate(croppedImage);
+
+    imshow(DisplayText + " - Cropped Image", croppedImage);
+
+    namedWindow(DisplayText, WINDOW_NORMAL | WINDOW_KEEPRATIO);
+    resizeWindow(DisplayText, 4000/2 , 3000/2);
+
+	Mat preview = originalImage.clone();
+    putText(preview, plateText, Point(20-2, 100-2), FONT_HERSHEY_SIMPLEX, 3.1, Scalar(0, 0, 255), 5, LINE_AA);
+	//putText(preview, plateText, Point(80, 400), FONT_HERSHEY_SIMPLEX,16.0, Scalar(0, 0, 255), 16, LINE_AA);
+	imshow(DisplayText, preview);
+
+	cout << "Detected plate: " << plateText << endl;
+	// Print original image with the text of the detected plate on top of the image
+    
 }
